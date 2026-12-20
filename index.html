@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECO S1 U CHOYAB — Sciences Économiques</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --panel: #0f172a;
+      --panel2: #17223b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --border: #283856;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 16px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #0369a1, #0f172a 75%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 14px;
+    }
+    header h1 { font-size: 1.6rem; margin-bottom: 6px; }
+    header p { color: #e0f2fe; font-size: 0.95rem; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input, select, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.92rem;
+    }
+    input { flex: 1; min-width: 220px; }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    .stats { color: var(--muted); font-size: 0.86rem; margin-bottom: 12px; }
+    .module {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .mod-head {
+      width: 100%;
+      background: var(--panel2);
+      border: none;
+      padding: 15px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      font-size: 1.06rem;
+    }
+    .badge {
+      background: rgba(56,189,248,0.16);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      margin-left: 8px;
+    }
+    .mod-body { display: none; padding: 16px; }
+    .module.open .mod-body { display: block; }
+    .overview { color: var(--muted); margin-bottom: 12px; font-size: 0.94rem; }
+    .chapter {
+      background: #0a1120;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 13px;
+    }
+    .chapter h3 { color: var(--accent); font-size: 1.03rem; margin-bottom: 6px; }
+    .block { margin-top: 9px; padding: 11px 13px; border-radius: 9px; font-size: 0.92rem; }
+    .rules { background: rgba(56,189,248,0.08); border-left: 3px solid var(--accent); }
+    .example { background: rgba(245,158,11,0.08); border-left: 3px solid var(--warn); }
+    .exercise { background: rgba(34,197,94,0.08); border-left: 3px solid var(--ok); }
+    .title { font-weight: 700; margin-bottom: 4px; }
+    ul { padding-left: 18px; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .btns button { padding: 6px 10px; font-size: 0.82rem; }
+    .answer {
+      display: none;
+      margin-top: 8px;
+      padding: 9px 11px;
+      background: #06151e;
+      border-radius: 8px;
+      color: #bbf7d0;
+      font-size: 0.89rem;
+    }
+    .tables-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #09101f;
+      border: 1px solid #334155;
+    }
+    .tables-box h3 { color: #7dd3fc; margin-bottom: 12px; }
+    .table-wrap { overflow-x: auto; margin-bottom: 16px; }
+    .table-title { font-weight: 700; color: #fde68a; margin-bottom: 6px; font-size: 0.95rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { border: 1px solid #2b3a55; padding: 8px 10px; text-align: left; }
+    th { background: #162238; color: #e2e8f0; }
+    tr:last-child td { font-weight: 700; background: rgba(56,189,248,0.08); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ECO S1 U CHOYAB</h1>
+      <p>7 modules, chapitres détaillés, règles, exemples, exercices corrigés et 6 tableaux comptables.</p>
+    </header>
+
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="Rechercher (ex: Bilan, CPC, Journal, Balance, Slutsky, Cramer)..." />
+      <select id="filter">
+        <option value="all">Tous les modules (7)</option>
+      </select>
+      <button onclick="setOpen(true)">Tout ouvrir</button>
+      <button onclick="setOpen(false)">Tout fermer</button>
+    </div>
+
+    <div id="stats" class="stats"></div>
+    <div id="app"></div>
+  </div>
+
+  <script src="data_all.js"></script>
+  <script>
+    const modules = window.S1_MODULES || [];
+    const tables = window.COMPTA_TABLES || {};
+    const app = document.getElementById("app");
+    const filter = document.getElementById("filter");
+    const search = document.getElementById("search");
+    const stats = document.getElementById("stats");
+
+    let totalExercises = 0;
+
+    function renderTable(obj) {
+      if (!obj) return "";
+      return `
+        <div class="table-wrap">
+          <div class="table-title">${obj.title}</div>
+          <table>
+            <thead><tr>${obj.headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+            <tbody>${obj.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderComptaTables() {
+      const order = ["bilan", "cpc", "journal", "facture", "grandLivre", "balance"];
+      return `
+        <div class="tables-box">
+          <h3>Tableaux de référence — Comptabilité Générale</h3>
+          ${order.map(k => renderTable(tables[k])).join("")}
+        </div>
+      `;
+    }
+
+    modules.forEach((m, idx) => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = m.title;
+      filter.appendChild(opt);
+
+      const isOpen = idx === 0;
+      const sec = document.createElement("section");
+      sec.className = "module" + (isOpen ? " open" : "");
+      sec.dataset.id = m.id;
+
+      const chHtml = m.chapters.map((ch, cIdx) => {
+        const exHtml = (ch.exercises || []).map((ex, eIdx) => {
+          totalExercises++;
+          const id = `${m.id}-${cIdx}-${eIdx}`;
+          return `
+            <div class="block exercise">
+              <div class="title">Exercice ${eIdx + 1}</div>
+              <div>${ex.q}</div>
+              <div class="btns">
+                <button onclick="toggleEl('h-${id}')">Indice</button>
+                <button onclick="toggleEl('s-${id}')">Correction détaillée</button>
+              </div>
+              <div id="h-${id}" class="answer">Indice : ${ex.hint}</div>
+              <div id="s-${id}" class="answer">Correction : ${ex.solution}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <article class="chapter">
+            <h3>${ch.title}</h3>
+            <p>${ch.deepExplanation}</p>
+            <div class="block rules">
+              <div class="title">Règles & Formules</div>
+              <ul>${ch.rules.map(r => `<li>${r}</li>`).join("")}</ul>
+            </div>
+            <div class="block example">
+              <div class="title">Exemple résolu</div>
+              <div>${ch.workedExample}</div>
+            </div>
+            ${exHtml}
+          </article>
+        `;
+      }).join("");
+
+      const tablesHtml = m.id === "compta" ? renderComptaTables() : "";
+
+      sec.innerHTML = `
+        <button class="mod-head" onclick="toggleMod(this)">
+          <span>${m.title} <span class="badge">${m.badge}</span></span>
+          <span>${isOpen ? "−" : "+"}</span>
+        </button>
+        <div class="mod-body">
+          <p class="overview">${m.overview}</p>
+          ${chHtml}
+          ${tablesHtml}
+        </div>
+      `;
+      app.appendChild(sec);
+    });
+
+    stats.textContent = `Modules : ${modules.length} | Exercices corrigés : ${totalExercises} | Tableaux compta : 6`;
+
+    function toggleMod(btn) {
+      const mod = btn.parentElement;
+      mod.classList.toggle("open");
+      btn.lastElementChild.textContent = mod.classList.contains("open") ? "−" : "+";
+    }
+
+    function setOpen(open) {
+      document.querySelectorAll(".module").forEach(m => {
+        m.classList.toggle("open", open);
+        m.querySelector(".mod-head").lastElementChild.textContent = open ? "−" : "+";
+      });
+    }
+
+    function toggleEl(id) {
+      const el = document.getElementById(id);
+      el.style.display = el.style.display === "block" ? "none" : "block";
+    }
+
+    function applyFilter() {
+      const q = search.value.trim().toLowerCase();
+      const modId = filter.value;
+      document.querySelectorAll(".module").forEach(m => {
+        const matchId = modId === "all" || m.dataset.id === modId;
+        const matchQ = !q || m.innerText.toLowerCase().includes(q);
+        const show = matchId && matchQ;
+        m.style.display = show ? "block" : "none";
+        if (show && q) {
+          m.classList.add("open");
+          m.querySelector(".mod-head").lastElementChild.textContent = "−";
+        }
+      });
+    }
+
+    search.addEventListener("input", applyFilter);
+    filter.addEventListener("change", applyFilter);
+  </script>
+
+    <footer style="margin-top:24px;padding:14px;border-top:1px solid #283856;color:#94a3b8;font-size:0.86rem;text-align:center;">
+      ECO S1 U CHOYAB — Portail ouvert de révision pour les étudiants en Sciences Économiques (S1).
+    </footer>
+
+</body>
+</html>
